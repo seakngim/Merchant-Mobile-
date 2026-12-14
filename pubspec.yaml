@@ -1,0 +1,43 @@
+name: red_ant_merchant
+description: Red Ant Express — Merchant app UI (front-end only, mock data, no API).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Inter (Latin) + Kantumruy Pro (Khmer) + Noto Sans SC + JetBrains Mono (order numbers).
+  # Fetched at runtime; bundle the .ttf files under assets/fonts for offline/release builds.
+  google_fonts: ^6.2.1
+  # Keeps the mock session across a page reload (flags only, never credentials).
+  shared_preferences: ^2.3.2
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  # Inter (Latin) bundled so every weight (400–800) renders as designed in Figma
+  # instead of a synthesised bold. Licence: assets/fonts/Inter-LICENSE.txt (OFL).
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
+  # Product photos: add files under assets/products/ and list the folder here.
