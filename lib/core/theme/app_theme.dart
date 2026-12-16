@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 import 'app_text.dart';
+import '../utils/responsive.dart';
 
 /// Spacing & radius — Customer Design system · Foundations.
 abstract final class AppSpace {
@@ -45,6 +46,11 @@ abstract final class AppTheme {
       splashFactory: InkRipple.splashFactory,
     );
     return base.copyWith(
+      // Pushed pages sit in a centred column on medium / wide windows.
+      pageTransitionsTheme: PageTransitionsTheme(builders: {
+        for (final p in TargetPlatform.values)
+          p: FramedPageTransitionsBuilder(const PageTransitionsTheme().builders[p] ?? const ZoomPageTransitionsBuilder()),
+      }),
       appBarTheme: AppBarThemeData(
         backgroundColor: AppColors.bgCanvas,
         surfaceTintColor: Colors.transparent,

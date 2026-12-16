@@ -15,6 +15,7 @@ import '../../data/merchant_account.dart';
 import '../profile/profile_state.dart';
 import '../../data/app_settings.dart';
 import '../profile/staff_invite.dart' show InviteCodeScreen;
+import '../../core/utils/responsive.dart';
 
 /// Merchant sign in — Figma M01 (default · email), M02 (filled · phone),
 /// M03 (wrong password), M04 (verifying). Fields always open empty.
@@ -186,36 +187,105 @@ class _SignInScreenState extends State<SignInScreen> {
           Positioned(left: -170, top: 70, child: Glow(color: AppColors.info, size: 330, opacity: 0.85)),
           SafeArea(
             bottom: false,
-            child: CustomScrollView(
+            // phone (< 600): Figma M01 stack — hero at its natural height, the
+            //   white sheet fills the rest (no dead dark gap above the form).
+            // tablet (600–1024): same stack in a centred 520 px column, the
+            //   sheet as a floating rounded card.
+            // desktop (≥ 1024): hero left, sign-in card right (max 480).
+            child: LayoutBuilder(builder: (context, box) {
+              final size = Responsive.ofWidth(box.maxWidth);
+              if (size == WindowSize.wide) return _wide(context);
+              if (size == WindowSize.medium) return _medium(context);
+              return CustomScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    // Figma M01: header block is 362 tall incl. the 40px status bar and the
-                    // sheet overlaps it by 24 → 298 below the safe area.
-                    // Spare screen height goes to the dark header (the hero grows),
-                    // so the white sheet keeps Figma's spacing: no empty gaps
-                    // between the button and the footer, or under the footer.
-                    Expanded(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 298),
-                        child: Align(alignment: Alignment.topLeft, child: _header(context)),
-                      ),
-                    ),
-                    _sheet(context, bottomInset),
+                    // Hero keeps its natural height (+ a little air on tall
+                    // phones); spare height goes to the white sheet, so
+                    // "Merchant Sign In" sits high and the form is above the
+                    // fold. Short screens scroll the whole page.
+                    _header(context),
+                    SizedBox(height: box.maxHeight > 760 ? 24 : 8),
+                    Expanded(child: _sheet(context, bottomInset)),
                   ]),
                 ),
               ],
-            ),
+            );
+            }),
           ),
         ]),
       ),
     );
   }
 
+  // ── Tablet: centred 520 px stack, card with all corners rounded ──
+  Widget _medium(BuildContext context) => Center(
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: Responsive.formMaxWidth),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _header(context),
+              const SizedBox(height: 8),
+              _card(context),
+            ]),
+          ),
+        ),
+      );
+
+  /// Sign-in sheet as a floating card (tablet + desktop): radius 28,
+  /// hairline border + soft shadow so it reads on the dark backdrop in
+  /// Light and Dark.
+  Widget _card(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: AppColors.borderDefault),
+          boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 40, offset: Offset(0, 18), spreadRadius: -12)],
+        ),
+        child: ClipRRect(borderRadius: BorderRadius.circular(28), child: _sheet(context, 0)),
+      );
+
+  // ── Wide windows: hero beside a floating sign-in card ──
+  // Each half scrolls on its own, so short windows (e.g. 1280×600) never
+  // clip the card; the language switch is pinned top-right.
+  Widget _wide(BuildContext context) => Stack(children: [
+        Row(children: [
+          Expanded(
+            flex: 11,
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(48, 72, 32, 40),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: _header(context, showLanguage: false),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 10,
+            child: Center(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(24, 72, 48, 32),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: Responsive.formMaxWidth - 40), // 480
+                  child: _card(context),
+                ),
+              ),
+            ),
+          ),
+        ]),
+        const Positioned(top: 20, right: 24, child: LanguageSwitch()),
+      ]);
+
   // ── Dark header ──
-  Widget _header(BuildContext context) => Padding(
+  /// [showLanguage]: false on wide windows, where the switch sits top-right
+  /// of the whole screen instead of beside the logo.
+  Widget _header(BuildContext context, {bool showLanguage = true}) => Padding(
         padding: EdgeInsets.fromLTRB(20, 10, 20, _wrong ? 20 : 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -231,14 +301,23 @@ class _SignInScreenState extends State<SignInScreen> {
               child: const RedAntMark(height: 26.5, color: Colors.white),
             ),
             const SizedBox(width: 10),
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('RED ANT', style: AppText.title.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.6, height: 1.2)),
+            // Expanded + ellipsis: the brand takes the free width, so the
+            // language switch stays pinned to the end edge on every width,
+            // and long Khmer "MERCHANT CENTER" never pushes it off 320 px.
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text('RED ANT', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.title.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.6, height: 1.2)),
               const SizedBox(height: 1),
               Text(tr(context, 'MERCHANT CENTER'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppText.overline.copyWith(color: AppColors.sky300, fontSize: AppText.khmer ? 11 : 9, letterSpacing: AppText.khmer ? 0 : 1.6, height: 1.2)),
-            ]),
-            const Spacer(),
-            const LanguageSwitch(),
+              ]),
+            ),
+            if (showLanguage) ...[
+              const SizedBox(width: 12),
+              const LanguageSwitch(),
+            ],
           ]),
           const SizedBox(height: 20),
           Text(tr(context, _greeting()), style: AppText.label.copyWith(color: AppColors.sky300)),

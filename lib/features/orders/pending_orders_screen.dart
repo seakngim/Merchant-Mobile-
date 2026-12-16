@@ -11,6 +11,7 @@ import '../../data/models.dart';
 import 'order_detail_screen.dart';
 import 'order_widgets.dart';
 import 'reject_order_sheet.dart';
+import '../../core/utils/responsive.dart';
 
 /// MO1 · Pending orders — live "Accept in m:ss" countdowns.
 class PendingOrdersScreen extends StatefulWidget {
@@ -56,7 +57,7 @@ class _PendingOrdersScreenState extends State<PendingOrdersScreen> {
                     if (list.isEmpty)
                       const EmptyState(icon: Icons.inbox_outlined, title: 'No pending orders', body: 'New orders will show up here.')
                     else
-                      for (final o in list) PendingOrderCard(order: o),
+                      ResponsiveCardGrid(children: [for (final o in list) PendingOrderCard(order: o)]),
                   ])),
                 ),
               ],

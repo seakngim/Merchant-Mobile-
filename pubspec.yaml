@@ -17,6 +17,12 @@ dependencies:
   # Keeps the mock session across a page reload (flags only, never credentials).
   shared_preferences: ^2.3.2
   web: ^1.1.0
+  # Android / iOS: where downloaded PDFs are saved, and the share sheet to open them.
+  path_provider: ^2.1.5
+  share_plus: ^10.1.4
+  # Real exports: agreement PDFs (DocumentExportService) and the store-data ZIP.
+  pdf: ^3.11.1
+  archive: ^3.6.1
 
 dev_dependencies:
   flutter_test:

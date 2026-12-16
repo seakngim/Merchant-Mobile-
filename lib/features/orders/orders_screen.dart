@@ -11,6 +11,7 @@ import '../../data/models.dart';
 import 'order_detail_screen.dart';
 import 'order_widgets.dart';
 import '../shell/merchant_shell.dart';
+import '../../core/utils/responsive.dart';
 
 /// OR1 · Orders tab — New / Preparing / Ready / Completed with counts.
 class OrdersScreen extends StatefulWidget {
@@ -127,7 +128,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     body: _query.isNotEmpty ? 'Try another order number or name.' : 'Orders will show up here as they move along.',
                   )
                 else
-                  for (final o in list) _OrderCard(order: o),
+                  // 1 column on phones, 2–3 on tablet / desktop.
+                  ResponsiveCardGrid(children: [for (final o in list) _OrderCard(order: o)]),
               ], 12),
             );
           },

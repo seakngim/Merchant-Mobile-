@@ -396,6 +396,7 @@ const kmOrders = <String, String>{
   'Tick the items you can make. If you can’t make any of them, reject the order so the customer is refunded in full.': 'សូមធីកមុខដែលអ្នកអាចធ្វើបាន។ ប្រសិនបើមិនអាចធ្វើបានទាំងអស់ សូមបដិសេធការបញ្ជាទិញ ដើម្បីឲ្យអតិថិជនទទួលប្រាក់វិញពេញលេញ។',
   'Select all {n} items': 'ជ្រើសទាំង {n} មុខ',
   'Mixed flavours': 'រសជាតិចម្រុះ',
+  'Time’s up · accept now or it will be cancelled': 'អស់ម៉ោងហើយ · សូមទទួលឥឡូវនេះ បើមិនដូច្នោះទេវានឹងត្រូវបោះបង់',
 };
 
 const zhOrders = <String, String>{
@@ -791,4 +792,5 @@ const zhOrders = <String, String>{
   'Tick the items you can make. If you can’t make any of them, reject the order so the customer is refunded in full.': '请勾选能制作的商品。如果都无法制作，请拒绝订单，顾客将获得全额退款。',
   'Select all {n} items': '全选 {n} 件商品',
   'Mixed flavours': '混合口味',
+  'Time’s up · accept now or it will be cancelled': '时间到 · 请立即接单，否则将被取消',
 };

@@ -242,7 +242,10 @@ class _FilterPill extends StatelessWidget {
       );
 }
 
-/// Figma "Notification item" — unread rows are white with a red dot.
+/// Figma "Notification item". No unread dot: unread rows read as unread by
+/// surface + weight — canvas card with a soft shadow, bold primary title and
+/// a darker timestamp; read rows sit on bg/subtle with a regular-weight
+/// title and muted time.
 class NoticeTile extends StatelessWidget {
   const NoticeTile({super.key, required this.notice, required this.onTap});
   final MerchantNotice notice;
@@ -271,10 +274,16 @@ class NoticeTile extends StatelessWidget {
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   child: Text(noticeTitle(context, n),
-                      style: AppText.bodyStrong.copyWith(fontWeight: n.unread ? FontWeight.w700 : FontWeight.w600)),
+                      style: AppText.bodyStrong.copyWith(
+                          fontWeight: n.unread ? FontWeight.w700 : FontWeight.w500,
+                          color: n.unread ? AppColors.textPrimary : AppColors.textBody)),
                 ),
                 const SizedBox(width: 8),
-                Text(_timeLabel(context, n.time), style: AppText.caption.copyWith(fontSize: 11, color: AppColors.textDisabled)),
+                Text(_timeLabel(context, n.time),
+                    style: AppText.caption.copyWith(
+                        fontSize: 11,
+                        fontWeight: n.unread ? FontWeight.w600 : FontWeight.w400,
+                        color: n.unread ? AppColors.textSecondary : AppColors.textDisabled)),
               ]),
               const SizedBox(height: 3),
               Text(noticeBody(context, n), style: AppText.label.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w400)),
@@ -288,15 +297,6 @@ class NoticeTile extends StatelessWidget {
               ],
             ]),
           ),
-          if (n.unread) ...[
-            const SizedBox(width: 8),
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: AppColors.actionPrimary, shape: BoxShape.circle),
-            ),
-          ],
         ]),
       ),
     );

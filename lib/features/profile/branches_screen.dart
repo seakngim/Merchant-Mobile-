@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/theme/icon_tones.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/common.dart';
@@ -46,7 +47,7 @@ class BranchesScreen extends StatelessWidget {
           final store = BranchStore.instance;
           final list = store.branches;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            padding: EdgeInsets.fromLTRB(Responsive.gutter(context), 14, Responsive.gutter(context), 24),
             children: [
               const InfoNote('Tap a branch to manage it. Orders, menu, hours and delivery follow the active branch.'),
               const SizedBox(height: 14),
@@ -160,7 +161,7 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(Responsive.gutter(context), 12, Responsive.gutter(context), 12 + MediaQuery.paddingOf(context).bottom),
         decoration: BoxDecoration(
           color: AppColors.bgCanvas,
           border: Border(top: BorderSide(color: AppColors.borderDefault)),

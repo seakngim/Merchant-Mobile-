@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/skeleton.dart';
@@ -29,7 +30,7 @@ class OpeningHoursScreen extends StatelessWidget {
         builder: (context, _) {
           final ps = ProfileState.instance;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+            padding: EdgeInsets.fromLTRB(Responsive.gutter(context), 14, Responsive.gutter(context), 32),
             children: [
               const _StatusCard(),
               const SizedBox(height: 12),

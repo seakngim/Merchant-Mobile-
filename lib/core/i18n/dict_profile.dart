@@ -409,6 +409,10 @@ const kmProfile = <String, String>{
   'You accepted these terms on 1 Sep 2026 as Hera Chan (Owner).': 'អ្នកបានយល់ព្រមលក្ខខណ្ឌទាំងនេះនៅ 1 កញ្ញា 2026 ក្នុងនាមជា Hera Chan (ម្ចាស់)។',
   'Download PDF': 'ទាញយក PDF',
   'PDF saved to Downloads': 'បានរក្សាទុក PDF ក្នុង Downloads',
+  'Downloaded {file}': 'បានទាញយក {file}',
+  'Couldn’t create the ZIP · try again': 'មិនអាចបង្កើត ZIP បានទេ · សូមព្យាយាមម្ដងទៀត',
+  '{file} downloads to this device, with a README.txt summary. CSV files open in Excel or Google Sheets.': '{file} នឹងទាញយកមកឧបករណ៍នេះ ជាមួយសេចក្ដីសង្ខេប README.txt។ ឯកសារ CSV បើកបានក្នុង Excel ឬ Google Sheets។',
+  'Couldn’t download the PDF · try again': 'មិនអាចទាញយក PDF បានទេ · សូមព្យាយាមម្ដងទៀត',
   // Branches
   'Branches': 'សាខា',
   'Manage branches': 'គ្រប់គ្រងសាខា',
@@ -556,6 +560,10 @@ const kmProfile = <String, String>{
 };
 
 const zhProfile = <String, String>{
+  'Downloaded {file}': '已下载 {file}',
+  'Couldn’t create the ZIP · try again': '无法创建 ZIP · 请重试',
+  '{file} downloads to this device, with a README.txt summary. CSV files open in Excel or Google Sheets.': '{file} 将下载到此设备，并附 README.txt 摘要。CSV 文件可用 Excel 或 Google 表格打开。',
+  'Couldn’t download the PDF · try again': '无法下载 PDF · 请重试',
   'Break': '休息',
   'Remove break': '删除休息时段',
   '{h} · break {b}': '{h} · 休息 {b}',

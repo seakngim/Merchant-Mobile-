@@ -15,6 +15,7 @@ import '../profile/profile_widgets.dart' show GroupCard, MenuRow, SheetTitleRow;
 import '../shell/merchant_shell.dart';
 import '../store/store.dart' show MockPhoto, MockPhotoView, PhotoSource, PhotoTarget, pickPhoto;
 import 'order_widgets.dart';
+import '../../core/utils/responsive.dart';
 
 /// One order, rendered by its status:
 /// pending (NN1 layout) · preparing (MO2 / MO2p) · ready (MO3) ·
@@ -83,7 +84,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               child: o == null
                 ? const Center(child: EmptyState(icon: Icons.receipt_long_outlined, title: 'Order not found'))
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                    // 16 px gutter on phones, 24 px on tablet (framed page ≥ 600).
+                    padding: EdgeInsets.fromLTRB(Responsive.gutter(context), 16, Responsive.gutter(context), 32 + MediaQuery.paddingOf(context).bottom),
                     children: switch (o.status) {
                       OrderStatus.pending => <Widget>[NewOrderView(order: o, pushOnAccept: false)],
                       OrderStatus.preparing => _preparing(o),

@@ -11,6 +11,7 @@ import 'auth_widgets.dart';
 import 'forgot_password_screens.dart';
 import 'otp_widgets.dart';
 import '../../data/merchant_account.dart';
+import '../../core/utils/responsive.dart';
 
 // ══════════════════════════════════════════════════════════════════
 // M06 · Merchant Security — Account locked
@@ -206,7 +207,7 @@ class SignedInScreen extends StatelessWidget {
                   label: 'Go to Dashboard',
                   onPressed: () => Navigator.pushAndRemoveUntil(
                     context,
-                    MaterialPageRoute(builder: (_) => const MerchantShell()),
+                    fullWidthRoute<void>('shell', (_) => const MerchantShell()),
                     (_) => false,
                   ),
                 ),

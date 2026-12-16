@@ -148,7 +148,8 @@ class CheckSquare extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(2),
+          // 22 px box in a 40 px hit area (easy to tap on phones).
+          padding: const EdgeInsets.all(9),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             width: 22,
@@ -301,9 +302,10 @@ class ChoiceRow extends StatelessWidget {
       ]);
 }
 
-/// 38px round tinted icon button (chat / call on the customer card).
+/// 44 px round tinted icon button (chat / call on the customer card) — 44 is
+/// the minimum touch target on phone and tablet.
 class RoundTintButton extends StatelessWidget {
-  const RoundTintButton({super.key, required this.icon, required this.onTap, this.tooltip, this.size = 38});
+  const RoundTintButton({super.key, required this.icon, required this.onTap, this.tooltip, this.size = 44});
   final IconData icon;
   final VoidCallback onTap;
   final String? tooltip;
@@ -366,7 +368,7 @@ class OrderProgress extends StatelessWidget {
                     ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
                     : Text('${i + 1}',
                         style: AppText.overline.copyWith(
-                            letterSpacing: 0, color: i == current ? Colors.white : AppColors.textDisabled)),
+                            letterSpacing: 0, color: i == current ? Colors.white : AppColors.textSecondary)),
               ),
               const SizedBox(height: 6),
               Text(tr(context, s),
@@ -376,7 +378,9 @@ class OrderProgress extends StatelessWidget {
                   style: AppText.caption.copyWith(
                     fontSize: 11,
                     fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,
-                    color: i == current ? AppColors.actionPrimary : (i < current ? AppColors.textPrimary : AppColors.textDisabled),
+                    // textLink = #C2410C light / #FF8A65 dark (≥ 4.5:1 on the card);
+                    // upcoming steps use textSecondary, not the 2.5:1 disabled grey.
+                    color: i == current ? AppColors.textLink : (i < current ? AppColors.textPrimary : AppColors.textSecondary),
                   )),
             ]),
           ),
@@ -694,13 +698,20 @@ class _NewOrderViewState extends State<NewOrderView> {
   @override
   Widget build(BuildContext context) {
     final o = widget.order;
+    // First time this new order is shown: every line starts ticked, so the
+    // ticks match the total ($38.90) — untick what you can't make.
+    if (!o.ticksSeeded) {
+      o.ticksSeeded = true;
+      o.packed.addAll(o.availableIdx);
+    }
+    final timeUp = o.acceptWithin <= 0;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: spaced([
       StatusCard(
-        icon: Icons.local_fire_department_rounded,
-        fg: AppColors.textLink,
-        bg: AppColors.actionPrimarySubtle,
-        title: trn(context, 'New order · respond in {t}', {'t': mmss(o.acceptWithin)}),
+        icon: timeUp ? Icons.timer_off_outlined : Icons.local_fire_department_rounded,
+        fg: timeUp ? AppColors.danger : AppColors.textLink,
+        bg: timeUp ? AppColors.dangerBg : AppColors.actionPrimarySubtle,
+        title: timeUp ? tr(context, 'Time’s up · accept now or it will be cancelled') : trn(context, 'New order · respond in {t}', {'t': mmss(o.acceptWithin)}),
         subtitle: trn(context, 'Received {t} · auto-cancels if not accepted', {'t': o.placedAt}),
         progress: 0,
         progressDone: true,

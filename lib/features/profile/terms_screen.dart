@@ -8,11 +8,22 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/skeleton.dart';
 import '../dashboard/dash_widgets.dart' show AppSwitch;
+import '../../core/services/document_export_service.dart';
+import 'policy_pdf.dart';
 import 'profile_state.dart';
 import 'profile_widgets.dart';
 
 /// Solid red in both modes (#DC2626, white label 4.8:1).
 const _dangerStrong = Color(0xFFDC2626);
+
+/// Merchant Terms of Service as printed in its downloaded PDF.
+const merchantTermsPdf = PolicyPdfSpec(
+  fileName: 'Red_Ant_Merchant_Terms_of_Service_v3.2.pdf',
+  title: 'Red Ant Merchant Terms of Service',
+  version: 'Version 3.2 · effective 1 Sep 2026',
+  sections: _MerchantTermsScreenState._sections,
+  footerNote: 'Accepted on 1 Sep 2026 by Hera Chan (Owner)',
+);
 
 /// TP1 · Merchant — Terms & privacy.
 class TermsScreen extends StatelessWidget {
@@ -20,11 +31,11 @@ class TermsScreen extends StatelessWidget {
 
   void _open(BuildContext context, Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
-  /// TP7 — export screen pops `true` once the ZIP was requested.
+  /// TP7 — export screen pops the ZIP file name once the download started.
   Future<void> _export(BuildContext context) async {
-    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const StoreDataExportScreen()));
-    if (ok == true && context.mounted) {
-      showToast(context, 'Preparing your data — we’ll send a link by email', icon: Icons.download_outlined);
+    final file = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const StoreDataExportScreen()));
+    if (file != null && context.mounted) {
+      showToast(context, trn(context, 'Downloaded {file}', {'file': file}), icon: Icons.download_done_rounded);
     }
   }
 
@@ -193,11 +204,7 @@ class _MerchantTermsScreenState extends State<MerchantTermsScreen> {
           InfoNote('You accepted these terms on 1 Sep 2026 as Hera Chan (Owner).',
               icon: Icons.check_circle_outline_rounded, fg: AppColors.success, bg: AppColors.successBg),
           const SizedBox(height: 14),
-          AppButton(
-            label: 'Download PDF',
-            type: ButtonType.ghost,
-            onPressed: () => showToast(context, 'PDF saved to Downloads', icon: Icons.download_outlined),
-          ),
+          const PolicyPdfButton(merchantTermsPdf),
         ]),
       ),
     );
@@ -206,9 +213,36 @@ class _MerchantTermsScreenState extends State<MerchantTermsScreen> {
 
 /// Content of one agreement article (TP3–TP6).
 class PolicyDoc {
-  const PolicyDoc({required this.bar, required this.title, required this.version, required this.sections, required this.note});
+  const PolicyDoc({
+    required this.bar,
+    required this.title,
+    required this.version,
+    required this.sections,
+    required this.note,
+    required this.fileName,
+    this.accepted,
+    this.summary,
+  });
   final String bar, title, version, note;
   final List<(String, String)> sections;
+
+  /// Name of the downloaded PDF, e.g. Red_Ant_Merchant_Privacy_Policy_v2.4.pdf.
+  final String fileName;
+
+  /// Acceptance record printed in the PDF (falls back to [note]).
+  final String? accepted;
+
+  /// Highlight line under the version in the PDF ("15% on food subtotal").
+  final String? summary;
+
+  PolicyPdfSpec get pdf => PolicyPdfSpec(
+        fileName: fileName,
+        title: title,
+        version: version,
+        sections: sections,
+        footerNote: accepted ?? note,
+        summary: summary,
+      );
 
   static const privacy = PolicyDoc(
     bar: 'Privacy Policy',
@@ -223,6 +257,8 @@ class PolicyDoc {
           'We share data with riders and payment partners only to complete orders. Order records are kept as long as tax rules require.'),
     ],
     note: 'You accepted this policy on 1 Sep 2026 as Hera Chan (Owner).',
+    fileName: 'Red_Ant_Merchant_Privacy_Policy_v2.4.pdf',
+    accepted: 'Accepted on 1 Sep 2026 by Hera Chan (Owner)',
   );
 
   static const fees = PolicyDoc(
@@ -238,6 +274,8 @@ class PolicyDoc {
           'We pay your net earnings every Monday to your payout account. Each payout lists the commission taken per order.'),
     ],
     note: 'Your current rate: 15% on the food subtotal.',
+    fileName: 'Red_Ant_Merchant_Commission_and_Fees_2026-09.pdf',
+    summary: '15% on food subtotal',
   );
 
   static const foodSafety = PolicyDoc(
@@ -252,6 +290,7 @@ class PolicyDoc {
           'Label allergens on your menu and mark items sold out when they run out, so customers always order from an accurate menu.'),
     ],
     note: 'These standards are part of your Merchant Terms (section 5).',
+    fileName: 'Red_Ant_Merchant_Food_Safety_and_Packaging.pdf',
   );
 
   static const community = PolicyDoc(
@@ -265,6 +304,7 @@ class PolicyDoc {
       ('3. Reporting a problem', 'Report harassment or unsafe behaviour through Contact Merchant Support. Every report is reviewed.'),
     ],
     note: 'These guidelines apply to everyone on your team.',
+    fileName: 'Red_Ant_Merchant_Community_Guidelines.pdf',
   );
 }
 
@@ -324,26 +364,45 @@ class _PolicyArticleScreenState extends State<PolicyArticleScreen> {
           const SizedBox(height: 16),
           InfoNote(doc.note, icon: Icons.check_circle_outline_rounded, fg: AppColors.success, bg: AppColors.successBg),
           const SizedBox(height: 14),
-          AppButton(
-            label: 'Download PDF',
-            type: ButtonType.ghost,
-            onPressed: () => showToast(context, 'PDF saved to Downloads', icon: Icons.download_outlined),
-          ),
+          PolicyPdfButton(doc.pdf),
         ]),
       ),
     );
   }
 }
 
-/// TP7 · Merchant — Download my store data (ZIP export request).
-class StoreDataExportScreen extends StatelessWidget {
+/// TP7 · Merchant — Download my store data. Builds a REAL ZIP
+/// (orders.csv, menu_products.csv, payouts_reports.csv, README.txt) and
+/// downloads it (web) or saves + shares it (Android / iOS). Pops with the
+/// file name once the download started; stays open with an error otherwise.
+class StoreDataExportScreen extends StatefulWidget {
   const StoreDataExportScreen({super.key});
 
-  static const _items = <(String, String)>[
-    ('Orders', 'Every order with items, totals and status'),
-    ('Menu & products', 'Categories, prices, add-ons and photos'),
-    ('Payouts & reports', 'Payout history and sales reports'),
+  @override
+  State<StoreDataExportScreen> createState() => _StoreDataExportScreenState();
+}
+
+class _StoreDataExportScreenState extends State<StoreDataExportScreen> {
+  static const _items = <(String, String, String)>[
+    ('Orders', 'Every order with items, totals and status', 'orders.csv'),
+    ('Menu & products', 'Categories, prices, add-ons and photos', 'menu_products.csv'),
+    ('Payouts & reports', 'Payout history and sales reports', 'payouts_reports.csv'),
   ];
+
+  bool _busy = false;
+
+  Future<void> _export() async {
+    setState(() => _busy = true);
+    try {
+      await DocumentExportService.downloadStoreData();
+      if (!mounted) return;
+      Navigator.pop(context, DocumentExportService.storeDataFileName);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showToast(context, 'Couldn’t create the ZIP · try again', icon: Icons.error_outline_rounded);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -368,18 +427,28 @@ class StoreDataExportScreen extends StatelessWidget {
                       T(it.$2, style: AppText.caption.copyWith(fontWeight: FontWeight.w400)),
                     ]),
                   ),
+                  const SizedBox(width: 8),
+                  Text(it.$3, style: AppText.caption.copyWith(fontSize: 11, color: AppColors.textSecondary)),
                 ]),
               ),
           ]),
           const SizedBox(height: 12),
-          const InfoNote('We prepare the file and email a download link to the store owner. You can keep using the app meanwhile.'),
+          InfoNote(
+            trn(context, '{file} downloads to this device, with a README.txt summary. CSV files open in Excel or Google Sheets.',
+                {'file': DocumentExportService.storeDataFileName}),
+            translate: false,
+          ),
           const SizedBox(height: 14),
-          AppButton(label: 'Request ZIP export', onPressed: () => Navigator.pop(context, true)),
+          AppButton(
+            label: 'Request ZIP export',
+            icon: Icons.download_rounded,
+            loading: _busy,
+            onPressed: _export,
+          ),
         ]),
       );
 }
 
-/// TP8 · Merchant — Marketing messages (master switch + channels).
 class MarketingMessagesScreen extends StatelessWidget {
   const MarketingMessagesScreen({super.key});
 

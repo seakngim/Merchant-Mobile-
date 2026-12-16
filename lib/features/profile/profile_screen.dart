@@ -5,6 +5,7 @@ import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/theme/icon_tones.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/app_settings.dart';
@@ -72,8 +73,16 @@ class ProfileScreen extends StatelessWidget {
                 iconBg: t.bg,
               );
           final roleBanner = RoleAccess.banner(context);
+          // Phone (<600): 16 px gutter, full width. Tablet / desktop: 24 px
+          // gutter and one centred 760 px column (same width as Branches and
+          // Opening hours), so the MONEY rows and the metric strip never
+          // stretch edge to edge. ≥ 96 px bottom clearance above the tab bar.
+          return LayoutBuilder(builder: (context, box) {
+          final g = box.maxWidth < Responsive.compactMax ? 16.0 : 24.0;
+          final side = box.maxWidth > Responsive.pageMaxWidth + 2 * g ? (box.maxWidth - Responsive.pageMaxWidth) / 2 : g;
+          final clearance = MerchantTabBar.clearance(context);
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, MerchantTabBar.clearance(context)),
+            padding: EdgeInsets.fromLTRB(side, 14, side, clearance < 96 ? 96 : clearance),
             children: [
               if (roleBanner != null) ...[
                 InfoNote(
@@ -177,6 +186,7 @@ class ProfileScreen extends StatelessWidget {
                   textAlign: TextAlign.center, style: AppText.caption.copyWith(fontSize: 11, color: AppColors.textDisabled)),
             ],
           );
+          });
         },
       ),
       ),
@@ -275,13 +285,23 @@ class _StoreCard extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: onEdit,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.person_outline_rounded, size: 16, color: AppColors.textLink),
-                const SizedBox(width: 6),
-                T('Edit store profile', style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w700, color: AppColors.textLink)),
-              ]),
+            // 44 px tap target; icon + label stay on one line and ellipsize
+            // instead of overflowing (long Khmer / large text scale).
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.person_outline_rounded, size: 16, color: AppColors.textLink),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: T('Edit store profile',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w700, color: AppColors.textLink)),
+                  ),
+                ]),
+              ),
             ),
           ),
         ),
@@ -303,8 +323,13 @@ class _Stat extends StatelessWidget {
           border: Border.all(color: AppColors.borderDefault),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value.endsWith(' min') ? '${value.split(' ').first} ${tr(context, 'min')}' : value,
-              maxLines: 1, style: AppText.title.copyWith(fontSize: 17)),
+          // Scales down rather than overflowing on narrow phones (<360 px).
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value.endsWith(' min') ? '${value.split(' ').first} ${tr(context, 'min')}' : value,
+                maxLines: 1, style: AppText.title.copyWith(fontSize: 17)),
+          ),
           const SizedBox(height: 2),
           Text(tr(context, label), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption.copyWith(fontSize: 11, fontWeight: FontWeight.w400)),
         ]),

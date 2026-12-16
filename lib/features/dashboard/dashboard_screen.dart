@@ -18,6 +18,7 @@ import '../products/add_product_screen.dart';
 import '../promotions/promotions_screen.dart';
 import '../products/stock_screen.dart';
 import '../shell/merchant_shell.dart';
+import '../../core/utils/responsive.dart';
 import 'dash_widgets.dart';
 import 'payouts_screen.dart';
 import 'revenue_screen.dart';
@@ -41,17 +42,40 @@ class DashboardScreen extends StatelessWidget {
         skeleton: const DashboardSkeleton(),
         child: ListenableBuilder(
         listenable: Listenable.merge([store, BranchStore.instance]),
-        builder: (context, _) => SingleChildScrollView(
+        builder: (context, _) => LayoutBuilder(builder: (context, box) {
+          // Width the dashboard really has (pane inside the rail layout).
+          // Wide content (≥ 840): the dark hero becomes an inset card inside
+          // the gutters; phones / small tablets keep the full-bleed header.
+          final rail = box.maxWidth >= 840;
+          final g = Responsive.gutter(context);
+          final twoCol = box.maxWidth >= Responsive.twoColumnMinWidth;
+          final header = _Header(store: store, inset: rail);
+          return SingleChildScrollView(
           padding: EdgeInsets.only(bottom: MerchantTabBar.clearance(context)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _Header(store: store, onMenu: MerchantShell.openDrawer),
+            // Rail layout: the dark hero becomes a card inside the same
+            // gutters as everything below, its top aligned with the rail's
+            // menu button (12 px). Phones keep the full-bleed header.
+            if (rail) Padding(padding: EdgeInsets.fromLTRB(g, 12, g, 0), child: header) else header,
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+              padding: EdgeInsets.fromLTRB(g, 18, g, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (store.status != StoreStatus.open) ...[_StatusBanner(store: store), const SizedBox(height: 18)],
-                _SalesCard(store: store),
-                const SizedBox(height: 18),
-                const _RevenueCard(),
+                // Tablet & desktop (≥ 600): sales + revenue side by side,
+                // equal height; phones stack them.
+                if (twoCol)
+                  IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Expanded(child: _SalesCard(store: store)),
+                      const SizedBox(width: 18),
+                      const Expanded(child: _RevenueCard()),
+                    ]),
+                  )
+                else ...[
+                  _SalesCard(store: store),
+                  const SizedBox(height: 18),
+                  const _RevenueCard(),
+                ],
                 const SizedBox(height: 18),
                 const SectionHead('Quick actions'),
                 const SizedBox(height: 12),
@@ -63,7 +87,8 @@ class DashboardScreen extends StatelessWidget {
               ]),
             ),
           ]),
-        ),
+        );
+        }),
       ),
       ),
     );
@@ -72,9 +97,11 @@ class DashboardScreen extends StatelessWidget {
 
 // ── Header (dark) ─────────────────────────────────────────────────
 class _Header extends StatelessWidget {
-  const _Header({required this.store, required this.onMenu});
+  const _Header({required this.store, this.inset = false});
   final MerchantStore store;
-  final VoidCallback onMenu;
+
+  /// Rail layout: a card with all corners rounded and no status-bar spacer.
+  final bool inset;
 
   String _greeting(BuildContext context) {
     final h = DateTime.now().hour;
@@ -84,9 +111,9 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
+    final top = inset ? 0.0 : MediaQuery.paddingOf(context).top;
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      borderRadius: inset ? BorderRadius.circular(24) : const BorderRadius.vertical(bottom: Radius.circular(28)),
       child: Container(
         color: AppColors.bgInverse,
         child: Stack(children: [
@@ -106,12 +133,12 @@ class _Header extends StatelessWidget {
             ),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(height: top + 8),
+            SizedBox(height: top + (inset ? 12 : 8)),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: EdgeInsets.symmetric(horizontal: inset ? 20 : 16, vertical: 4),
               child: Row(children: [
-                SquareButton(icon: Icons.menu_rounded, dark: true, tooltip: 'Menu', onTap: onMenu),
-                const SizedBox(width: 10),
+                // No hamburger here: phones / tablets navigate with the bottom
+                // tab bar; desktop (≥ 1024) has the rail's menu toggle.
                 const RedAntLogoTile(size: 40),
                 const Spacer(),
                 _AvailabilityPill(status: store.status, onTap: () => _onPill(context)),
@@ -147,7 +174,7 @@ class _Header extends StatelessWidget {
               ]),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: inset ? 20 : 16),
               child: _ShiftCard(store: store),
             ),
             const SizedBox(height: 20),
@@ -549,7 +576,12 @@ class _Figure extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr(context, label), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption),
           const SizedBox(height: 2),
-          Text(value, style: AppText.title.copyWith(fontSize: 15, color: color)),
+          // Scales down instead of overflowing in a half-width tablet card.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value, maxLines: 1, style: AppText.title.copyWith(fontSize: 15, color: color)),
+          ),
         ]),
       );
 }
@@ -799,7 +831,7 @@ class _NoticesSection extends StatelessWidget {
                   decoration: BoxDecoration(
                     border: i < list.length - 1 ? Border(bottom: BorderSide(color: AppColors.borderDefault)) : null,
                   ),
-                  child: Row(children: [
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     () {
                       final s = _style(n.kind);
                       return IconTile(s.$1, fg: s.$2, bg: s.$3, size: 38, radius: 12, iconSize: 18);
@@ -807,21 +839,26 @@ class _NoticesSection extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr(context, n.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w700)),
+                        Text(tr(context, n.title), maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: AppText.bodyStrong.copyWith(
+                                fontWeight: n.unread ? FontWeight.w700 : FontWeight.w600,
+                                color: n.unread ? AppColors.textPrimary : AppColors.textBody)),
                         const SizedBox(height: 2),
                         Text(tr(context, n.body), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.caption.copyWith(fontWeight: FontWeight.w400)),
                       ]),
                     ),
                     const SizedBox(width: 8),
-                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(tr(context, n.time), style: AppText.caption.copyWith(fontSize: 11, color: AppColors.textDisabled)),
-                      const SizedBox(height: 6),
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(color: n.unread ? AppColors.actionPrimary : Colors.transparent, shape: BoxShape.circle),
-                      ),
-                    ]),
+                    // Timestamp only — no unread dot. Unread rows read as
+                    // unread through the bolder title and darker time.
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(tr(context, n.time),
+                          maxLines: 1,
+                          style: AppText.caption.copyWith(
+                              fontSize: 11,
+                              fontWeight: n.unread ? FontWeight.w600 : FontWeight.w400,
+                              color: n.unread ? AppColors.textSecondary : AppColors.textDisabled)),
+                    ),
                   ]),
                 ),
               ),

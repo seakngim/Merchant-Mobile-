@@ -66,6 +66,8 @@ class RedAntMerchantApp extends StatelessWidget {
               PointerDeviceKind.trackpad,
               PointerDeviceKind.stylus,
             }),
+            // home is route '/': left full width by the page frame (shell and
+            // Sign in lay themselves out per size class).
             home: AppSettings.instance.sessionValid && Accounts.byId(AppSettings.instance.accountId) != null
                 ? MerchantShell(initialTab: AppSettings.instance.lastTab)
                 : const SignInScreen(),
@@ -78,13 +80,19 @@ class RedAntMerchantApp extends StatelessWidget {
                 child: ColoredBox(
                   color: dark ? const Color(0xFF05080F) : const Color(0xFFE9EAEE),
                   child: LayoutBuilder(builder: (context, box) {
-                    // Phone column (max 430). MediaQuery is narrowed to it so
-                    // screens measure the space they really have; side insets
-                    // (landscape notch) only apply where the column touches the
-                    // screen edge; font scaling is honoured but capped 0.85–1.3×
-                    // so pills, badges and bars never clip.
+                    // Responsive frame: the app uses the whole window (compact
+                    // < 600 · medium 600–1024 · wide > 1024 — see
+                    // core/utils/responsive.dart). Wide content is capped by the
+                    // shell pane (1120) and the page frame (760), not here.
+                    // MediaQuery reports the frame so screens measure the space
+                    // they really have; side insets only apply where the frame
+                    // touches the screen edge; font scaling is honoured but
+                    // capped 0.85–1.3× so pills, badges and bars never clip.
                     final mq = MediaQuery.of(context);
-                    final w = box.maxWidth > 430 ? 430.0 : box.maxWidth;
+                    // No cap here: Sign in's dark background must reach the
+                    // window edges. Wide content is capped by the shell
+                    // (1120 pane) and the page frame (760 column) instead.
+                    final w = box.maxWidth;
                     final margin = (box.maxWidth - w) / 2;
                     EdgeInsets side(EdgeInsets e) => e.copyWith(
                           left: (e.left - margin).clamp(0.0, e.left).toDouble(),

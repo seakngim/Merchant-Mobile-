@@ -97,8 +97,16 @@ class MenuRow extends StatelessWidget {
             ),
             if (value != null) ...[
               const SizedBox(width: 8),
-              Text(translateValue ? tr(context, value!) : value!,
-                  style: AppText.label.copyWith(fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+              // Capped so a long value ("ABA ••• 7710", Khmer) ellipsizes
+              // instead of pushing the label into a RenderFlex overflow.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width < 360 ? 110 : 160),
+                child: Text(translateValue ? tr(context, value!) : value!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: AppText.label.copyWith(fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+              ),
             ],
             const SizedBox(width: 6),
             trailing ?? Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textDisabled),

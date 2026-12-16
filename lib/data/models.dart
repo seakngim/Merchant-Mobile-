@@ -67,6 +67,9 @@ class MerchantOrder {
   /// the order so the ticks survive New → Preparing → Ready.
   final Set<int> packed = <int>{};
 
+  /// New-order screen has pre-ticked every line once (see NewOrderView).
+  bool ticksSeeded = false;
+
   /// Lines the merchant can't make (OUT OF STOCK): not charged, refunded to
   /// the customer when the order is accepted (partial fulfilment).
   final Set<int> outOfStock = <int>{};

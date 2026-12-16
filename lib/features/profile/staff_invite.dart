@@ -16,6 +16,7 @@ import '../shell/merchant_shell.dart';
 import '../store/store_logo.dart';
 import 'profile_state.dart';
 import 'profile_widgets.dart';
+import '../../core/utils/responsive.dart';
 
 // ════════════════════════════════════════════════════════════════════
 // Staff invite — owner side and invitee side (front-end only, in memory).
@@ -713,7 +714,7 @@ class StaffJoinedScreen extends StatelessWidget {
             icon: Icons.receipt_long_outlined,
             color: Theme.of(context).colorScheme.primary,
             onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const MerchantShell(initialTab: 1)),
+              fullWidthRoute<void>('shell', (_) => const MerchantShell(initialTab: 1)),
               (_) => false,
             ),
           ),

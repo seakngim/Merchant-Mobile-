@@ -5,6 +5,7 @@ import '../i18n/tr.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 
 /// Shared building blocks for the Merchant app (Figma "Merchant — Components"
 /// and the Driver-app design system it reuses).
@@ -210,7 +211,10 @@ class SectionHead extends StatelessWidget {
 // ── App bars ──────────────────────────────────────────────────────
 /// 40×40 rounded-square header button (back, search, add).
 class SquareButton extends StatelessWidget {
-  const SquareButton({super.key, required this.icon, this.onTap, this.tooltip, this.filled = false, this.dark = false, this.badge});
+  const SquareButton({super.key, required this.icon, this.onTap, this.tooltip, this.filled = false, this.dark = false, this.badge, this.size = 40});
+
+  /// Side of the square (44 for primary toggles such as the menu button).
+  final double size;
   final IconData icon;
   final VoidCallback? onTap;
   final String? tooltip;
@@ -235,7 +239,7 @@ class SquareButton extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
-        child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 20, color: fg)),
+        child: SizedBox(width: size, height: size, child: Icon(icon, size: size >= 44 ? 22 : 20, color: fg)),
       ),
     );
     return Tooltip(
@@ -310,6 +314,8 @@ Future<R?> showCardSheet<R>(BuildContext context, {required WidgetBuilder builde
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: const Color(0x8C0F172A),
+      // Tablet / desktop: a centred card, not a full-width strip.
+      constraints: const BoxConstraints(maxWidth: Responsive.sheetMaxWidth),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.viewInsetsOf(ctx).bottom),

@@ -11,7 +11,6 @@ import '../orders/orders_screen.dart';
 import '../products/menu_screen.dart';
 import '../profile/profile_screen.dart';
 import '../profile/role_access.dart';
-import '../profile/side_menu.dart';
 import '../reports/reports_screen.dart';
 import '../../data/app_settings.dart';
 
@@ -26,15 +25,14 @@ class MerchantShell extends StatefulWidget {
   /// True while the tabs are on screen (after sign-in).
   static bool get isActive => _current != null;
 
-  /// Switch tab from anywhere — also from pushed screens and the side menu:
-  /// closes the drawer and any pushed routes, then selects [tab].
+  /// Switch tab from anywhere — also from pushed screens: closes any pushed
+  /// routes, then selects [tab].
   static void go(BuildContext context, int tab) {
     final s = _current;
     if (s == null) {
-      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => MerchantShell(initialTab: tab)), (_) => false);
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(fullWidthRoute<void>('shell', (_) => MerchantShell(initialTab: tab)), (_) => false);
       return;
     }
-    s._scaffold.currentState?.closeDrawer();
     Navigator.of(s.context, rootNavigator: true).popUntil((r) => r.isFirst);
     s._select(tab);
   }
@@ -51,9 +49,6 @@ class MerchantShell extends StatefulWidget {
     }
   }
 
-  /// Opens the side menu (MM1) over the whole app, tab bar included.
-  static void openDrawer() => _current?._scaffold.currentState?.openDrawer();
-
   @override
   State<MerchantShell> createState() => _MerchantShellState();
 }
@@ -65,7 +60,7 @@ class _MerchantShellState extends State<MerchantShell> {
   /// Tabs are built the first time they're opened (then kept alive), so each
   /// shows its skeleton loading on first visit, not hidden in the background.
   late final _visited = <int>{_tab};
-  final _scaffold = GlobalKey<ScaffoldState>();
+  final _tabsKey = GlobalKey();
 
   @override
   void initState() {
@@ -95,25 +90,40 @@ class _MerchantShellState extends State<MerchantShell> {
 
   @override
   Widget build(BuildContext context) {
+    final tabs = IndexedStack(
+      // Keeps every tab's state across rebuilds of the frame.
+      key: _tabsKey,
+      index: _tab,
+      children: [
+        // Only the visible tab animates (timers / tickers).
+        for (final (i, w) in const [DashboardScreen(), OrdersScreen(), MenuScreen(), ReportsScreen(), ProfileScreen()].indexed)
+          TickerMode(enabled: i == _tab, child: _visited.contains(i) ? w : const SizedBox.shrink()),
+      ],
+    );
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _tab != 0) _select(0);
       },
+      // One navigation on every screen size: the floating bottom tab bar
+      // (no sidebar, no drawer). Content fills the window and is centred,
+      // capped at 1280 px on wide screens; tabs measure that width.
       child: Scaffold(
-        key: _scaffold,
         extendBody: true,
-        // Side menu lives on the shell so it covers the floating tab bar.
-        drawer: const MerchantSideMenu(),
-        backgroundColor: AppColors.bgMuted,
-        body: IndexedStack(
-          index: _tab,
-          children: [
-            // Only the visible tab animates (timers / tickers).
-            for (final (i, w) in const [DashboardScreen(), OrdersScreen(), MenuScreen(), ReportsScreen(), ProfileScreen()].indexed)
-              TickerMode(enabled: i == _tab, child: _visited.contains(i) ? w : const SizedBox.shrink()),
-          ],
-        ),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: LayoutBuilder(builder: (context, box) {
+          final w = box.maxWidth > Responsive.contentMaxWidth ? Responsive.contentMaxWidth : box.maxWidth;
+          return Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: w,
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(size: Size(w, box.maxHeight)),
+                child: tabs,
+              ),
+            ),
+          );
+        }),
         bottomNavigationBar: MerchantTabBar(current: _tab, onTap: _select),
       ),
     );
@@ -140,7 +150,8 @@ class MerchantTabBar extends StatelessWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     // Inside the shell (extendBody: true) Flutter already reports the bar's
     // real height as bottom padding — just add a little air.
-    if (bottom >= 40) return bottom + 16;
+    // ≥ 92 px so the last card always scrolls clear of the floating bar.
+    if (bottom >= 40) return bottom + 16 < 92 ? 92 : bottom + 16;
     final compact = Responsive.compactHeight(context);
     // Normal ≈ 6 + 8 + 32 + 4 + 14 + 8 = 72; compact (icons only) ≈ 4 + 32 + 4 + 4 = 44.
     final bar = compact ? 44.0 : 72.0;
@@ -156,12 +167,18 @@ class MerchantTabBar extends StatelessWidget {
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 8),
-      child: Padding(
+      // Tablets: the floating pill keeps a phone-like width (max 560),
+      // centred, instead of stretching across a 1000 px window.
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Padding(
         padding: EdgeInsets.fromLTRB(14, compact ? 4 : 6, 14, 0),
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 4 : 8),
           decoration: BoxDecoration(
-            color: AppColors.bgCanvas,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(32),
             boxShadow: const [BoxShadow(color: Color(0x240F1729), blurRadius: 30, spreadRadius: -6, offset: Offset(0, 10))],
           ),
@@ -243,6 +260,8 @@ class MerchantTabBar extends StatelessWidget {
               );
             },
           ),
+        ),
+      ),
         ),
       ),
     );
